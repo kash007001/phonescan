@@ -1,0 +1,87 @@
+name: windows
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read }
+env: { PYTHONUTF8: "1" }
+defaults: { run: { shell: pwsh } }
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: packaging/requirements.txt }
+      - run: pip install -q -r packaging/requirements.txt
+      - run: python iphone_scan.py --test
+      - name: Server address (optional secret)
+        env: { SERVER: "${{ secrets.PHONESCAN_SERVER }}" }
+        run: if ($env:SERVER) { Set-Content server.txt $env:SERVER }
+      - run: pyinstaller --noconfirm --log-level WARN --distpath build/dist --workpath build/work packaging/PhoneScan.spec
+      - name: WebView2 bootstrapper
+        run: |
+          curl.exe -L --fail -sS -o build/MicrosoftEdgeWebview2Setup.exe "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+          $s = Get-AuthenticodeSignature build/MicrosoftEdgeWebview2Setup.exe
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'signature' }
+      - name: Installer
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress }
+          $v = python -c "import iphone_scan; print(iphone_scan.VERSION)"
+          & $nsis /V3 /WX "/DVERSION=$v" packaging\setup.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          Get-FileHash build/PhoneScan-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: build/PhoneScan-Setup.exe, if-no-files-found: error }
+  install:
+    needs: build
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q openpyxl==3.1.5 cryptography==51.0.1 certifi==2026.11.20 pillow
+      - uses: actions/download-artifact@v4
+        with: { name: setup, path: dl }
+      - run: |
+          mkdir shots | Out-Null
+          Get-Service 'Apple Mobile Device Service' -ErrorAction SilentlyContinue
+          powershell -ExecutionPolicy Bypass -File packaging/look_setup.ps1 "$pwd\dl\PhoneScan-Setup.exe" "$pwd\shots"
+      - name: Install silently, driver included
+        run: |
+          $t = Get-Date
+          $p = Start-Process dl\PhoneScan-Setup.exe /S -Wait -PassThru
+          "exit $($p.ExitCode), $([int]((Get-Date) - $t).TotalSeconds)s"
+          $d = "$env:ProgramFiles\PhoneScan"
+          Get-Content "$d\lang"; Get-ChildItem $d, "$env:PUBLIC\Desktop" | Select-Object Name
+          $s = Get-Service 'Apple Mobile Device Service'; $s | Format-List Name, Status, StartType
+          Get-NetTCPConnection -LocalPort 27015 -State Listen | Format-Table LocalAddress, LocalPort
+          Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -match 'Apple|PhoneScan|iTunes' | Select-Object DisplayName, DisplayVersion
+          if ($p.ExitCode -or $s.Status -ne 'Running') { exit 1 }
+      - name: Why the driver failed
+        if: failure()
+        run: Get-Content "$env:TEMP\PhoneScan-driver.log"
+      - name: Whole flow in the installed app
+        if: always()
+        run: python packaging/e2e.py "$env:ProgramFiles\PhoneScan\PhoneScan.exe" --shot shots/app.png
+      - name: Real folders, second launch, uninstall
+        if: always()
+        run: |
+          $exe = "$env:ProgramFiles\PhoneScan\PhoneScan.exe"
+          $a = Start-Process $exe -PassThru; Start-Sleep 12
+          $s = Invoke-RestMethod http://127.0.0.1:8317/state; $s | ConvertTo-Json -Depth 5
+          python -c "from PIL import ImageGrab; ImageGrab.grab().save('shots/first.png')"
+          $b = Start-Process $exe -PassThru; if (-not $b.WaitForExit(15000)) { throw 'second copy stayed open' }
+          if ($a.HasExited) { throw 'first copy closed' }
+          Stop-Process -Id $a.Id -Force; Start-Sleep 3
+          $doc = [Environment]::GetFolderPath('MyDocuments') + '\识机 PhoneScan'
+          mkdir $doc -Force | Out-Null; Set-Content "$doc\keep.txt" 1
+          Start-Process "$env:ProgramFiles\PhoneScan\Uninstall.exe" /S -Wait; Start-Sleep 8
+          if (Test-Path "$env:ProgramFiles\PhoneScan") { Get-ChildItem -Recurse "$env:ProgramFiles\PhoneScan" | Select-Object -First 5; throw 'leftovers' }
+          if (Get-ChildItem "$env:PUBLIC\Desktop" | Where-Object Name -match '识机|PhoneScan') { throw 'shortcut left' }
+          if (-not (Test-Path "$doc\keep.txt")) { throw 'documents touched' }
+          'uninstall ok, documents kept'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.os }}", path: shots }

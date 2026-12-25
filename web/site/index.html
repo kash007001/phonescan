@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>识机 PhoneScan</title>
+<link rel="icon" href="/logo.png">
+<link rel="preload" href="/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+<body>
+<div class="stage" id="stage">
+  <header class="top">
+    <span class="brand"><img src="/logo.png" alt=""><b data-t="brand"></b></span>
+    <span class="job" id="job" hidden><b id="taskName"></b><span id="taskCount"></span></span>
+    <button class="solid" id="finish" data-t="finish" hidden></button>
+    <button class="plain" id="lang"></button>
+    <div class="menu" id="account"><button class="plain" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"></button><div id="menu" hidden></div></div>
+  </header>
+  <p class="alert" id="alert" role="alert" hidden><span id="alertText"></span><button id="driver" data-t="driverFix" hidden></button></p>
+
+  <form class="gate" id="gate" hidden>
+    <h1 id="gateTitle"></h1><p class="hint" id="gateSub"></p>
+    <label id="fUser"><span data-t="userName"></span><input id="user" autocomplete="username" maxlength="32" autocapitalize="none" spellcheck="false"></label>
+    <label><span id="passLabel"></span><input id="pass" type="password" maxlength="128"></label>
+    <label id="fAgain"><span data-t="passAgain"></span><input id="pass2" type="password" autocomplete="new-password" maxlength="128"></label>
+    <p class="wrong" id="gateWrong" role="alert"></p>
+    <button class="solid big" id="gateGo"></button>
+  </form>
+
+  <section class="read" id="read" hidden>
+    <div aria-live="polite">
+      <p class="say" id="say"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="13"/><path d="m7.5 13.5 3.8 3.8 7.4-8"/></svg><span id="sayText"></span></p>
+      <h1 id="model"></h1><div class="spec" id="spec"></div><p class="hint" id="hint"></p>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <form class="start" id="start"><label for="name" data-t="taskLabel"></label><input id="name" maxlength="31" autocomplete="off" data-ph="taskPh"><div><button class="solid big" data-t="newTask"></button><button class="plain" type="button" id="resume"></button></div></form>
+    <div class="next"><div class="pick" id="pickBox"><button class="solid big" id="pick"></button><p id="pickHint"></p></div>
+    <div class="others" id="others"></div></div>
+    <dl class="facts" id="facts"></dl>
+  </section>
+
+  <div class="phone" id="phone" aria-hidden="true"><img id="shot" alt=""><div class="trust" id="trustBox"><p data-t="trustAsk"></p><span data-t="trustYes"></span><span data-t="trustNo"></span></div></div>
+</div>
+
+<main id="list" hidden>
+  <div class="lead">
+    <div class="line"><h2 id="count"></h2><span class="soft" id="today"></span></div>
+    <div class="line tools"><select id="who" data-aria="whoAria" hidden></select><select id="view" data-aria="viewAria"></select><button class="link" id="again" data-t="again"></button><button class="link" id="export"></button><button class="link" id="open" data-t="open"></button></div>
+    <p class="path" id="path" hidden></p>
+    <input class="find" id="q" type="search" data-aria="search" data-ph="search">
+  </div>
+  <div class="chips" id="chips" role="group" data-aria="chipsAria"></div>
+  <div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+  <p class="none" id="none" hidden></p><button class="link" id="more" data-t="more" hidden></button>
+</main>
+
+<main id="people" hidden>
+  <button class="link" id="back" data-t="back"></button>
+  <h2 data-t="people"></h2>
+  <form class="add" id="add"><input id="newName" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" data-ph="newUserPh" data-aria="newUserPh"><button class="dark" data-t="newUser"></button></form>
+  <div class="folk" id="folk"></div>
+</main>
+
+<dialog id="box" aria-labelledby="boxTitle">
+  <form method="dialog" id="boxForm">
+    <p class="tag" id="boxTag"></p><h2 id="boxTitle"></h2><p id="boxSub"></p><dl id="boxInfo"></dl><div id="boxFields"></div><p class="wrong" id="boxWrong" role="alert"></p>
+    <div class="line end"><button type="button" class="quiet" id="boxNo"></button><button class="dark" id="boxYes"></button></div>
+  </form>
+</dialog>
+<div id="shade" hidden></div><div id="ring" hidden></div>
+<div id="guide" role="dialog" aria-labelledby="gTitle" aria-describedby="gText" hidden><span class="soft" id="gNum"></span><h3 id="gTitle"></h3><p id="gText"></p>
+  <div class="line end"><button class="quiet" id="gSkip" data-t="gSkip"></button><button class="quiet" id="gBack" data-t="gBack"></button><button class="dark" id="gNext"></button></div></div>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" data-t="undo"></button></div>
+</body>
+</html>

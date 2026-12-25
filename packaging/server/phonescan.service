@@ -1,0 +1,34 @@
+[Unit]
+Description=识机 PhoneScan 网页版
+After=network.target
+
+[Service]
+User=phonescan
+Group=phonescan
+WorkingDirectory=/opt/phonescan
+Environment=PHONESCAN_DATA=/var/lib/phonescan PHONESCAN_ORIGIN=https://phonescan.example.com PHONESCAN_PORT=8810 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/phonescan/venv/bin/python web/server.py
+Restart=always
+RestartSec=3
+StateDirectory=phonescan
+StateDirectoryMode=0700
+UMask=0077
+# 机器小，别拖累别的网站
+MemoryMax=250M
+CPUWeight=50
+TasksMax=80
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

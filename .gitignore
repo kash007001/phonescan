@@ -1,0 +1,13 @@
+*.xlsx
+导出的表格/
+安装包/
+venv/
+build/
+__pycache__/
+.DS_Store
+.env*
+*.log
+web/data/
+网页版初始密码.txt
+server.txt
+packaging/server/local.env
